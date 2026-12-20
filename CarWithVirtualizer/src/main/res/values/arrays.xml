@@ -2,10 +2,23 @@
 <resources>
     <string-array name="xposed_scope">
         <item>com.miui.carlink</item>
-        <item>com.milink.service</item>
-        <item>com.baidu.carlife.xiaomi</item>
-        <item>com.baidu.carlifevehicle</item>
         <item>com.android.systemui</item>
         <item>miui.systemui.plugin</item>
+        <item>com.milink.service</item>
+        <item>com.miui.player</item>
+        <item>com.netease.cloudmusic</item>
+        <item>com.tencent.qqmusic</item>
+        <item>com.kugou.android</item>
+        <item>com.kuwo.player</item>
+        <item>com.tencent.qqlive</item>
+        <item>tv.danmaku.bili</item>
+        <item>com.ss.android.ugc.aweme</item>
+        <item>com.youku.phone</item>
+        <item>com.qiyi.video</item>
+        <item>com.autonavi.minimap</item>
+        <item>com.baidu.BaiduMap</item>
+        <item>com.android.chrome</item>
+        <item>org.mozilla.firefox</item>
+        <item>com.google.android.youtube</item>
     </string-array>
 </resources>

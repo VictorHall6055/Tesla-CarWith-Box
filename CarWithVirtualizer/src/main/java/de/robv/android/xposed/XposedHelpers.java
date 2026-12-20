@@ -85,6 +85,26 @@ public class XposedHelpers {
         return null;
     }
 
+    public static void setIntField(Object obj, String fieldName, int val) {
+        try {
+            Field f = obj.getClass().getDeclaredField(fieldName);
+            f.setAccessible(true);
+            f.setInt(obj, val);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static int getIntField(Object obj, String fieldName) {
+        try {
+            Field f = obj.getClass().getDeclaredField(fieldName);
+            f.setAccessible(true);
+            return f.getInt(obj);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public static void setBooleanField(Object obj, String fieldName, boolean val) {
         try {
             Field f = obj.getClass().getDeclaredField(fieldName);
@@ -137,5 +157,31 @@ public class XposedHelpers {
             throw new RuntimeException(e);
         }
         return null;
+    }
+
+    public static void setStaticLongField(Class<?> clazz, String fieldName, long val) {
+        try {
+            Field f = clazz.getDeclaredField(fieldName);
+            f.setAccessible(true);
+            f.setLong(null, val);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static Method findMethodExact(Class<?> clazz, String methodName, Class<?>... parameterTypes) {
+        try {
+            Method m = clazz.getDeclaredMethod(methodName, parameterTypes);
+            m.setAccessible(true);
+            return m;
+        } catch (NoSuchMethodException e) {
+            try {
+                Method m = clazz.getMethod(methodName, parameterTypes);
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException e2) {
+                throw new RuntimeException(e2);
+            }
+        }
     }
 }

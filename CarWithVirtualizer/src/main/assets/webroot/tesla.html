@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tesla CarWith Stream</title>
+  <style>
+    :root {
+      --hyper-blue: #007aff;
+      --hyper-blue-glow: rgba(0, 122, 255, 0.45);
+      --glass-bg: rgba(20, 21, 26, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --glass-text: #ffffff;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "MiSans", "Segoe UI", Roboto, sans-serif;
+    }
+    #container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+    }
+    #screen-stream {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+      display: block;
+      transition: object-fit 0.2s ease;
+      will-change: transform;
+      transform: translateZ(0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    #screen-stream.fit-mode {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
+    
+    /* 悬浮液态玻璃操控胶囊 */
+    .glass-hud {
+      position: absolute;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      border-radius: 999px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      padding: 6px 10px;
+      gap: 6px;
+      opacity: 0.85;
+      transition: opacity 0.25s, transform 0.2s;
+    }
+    .glass-hud:hover, .glass-hud:active {
+      opacity: 1;
+    }
+    #top-hud {
+      top: 14px;
+      right: 14px;
+    }
+    #zoom-hud {
+      bottom: 24px;
+      right: 20px;
+      flex-direction: column;
+      border-radius: 20px;
+      padding: 6px;
+      gap: 8px;
+    }
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hud-btn:active {
+      transform: scale(0.92);
+      background: var(--hyper-blue);
+      border-color: var(--hyper-blue);
+      box-shadow: 0 0 14px var(--hyper-blue-glow);
+    }
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hud-pill:active, .hud-pill.active {
+      background: var(--hyper-blue);
+      border-color: var(--hyper-blue);
+      transform: scale(0.94);
+    }
+
+    #stats {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11px;
+      z-index: 90;
+      pointer-events: none;
+      font-family: monospace;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    }
+    #loading {
+      position: absolute;
+      color: #38bdf8;
+      font-size: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(0, 122, 255, 0.2);
+      border-top-color: var(--hyper-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* 消除触控遮罩闪烁 */
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div id="loading">
+      <div class="spinner"></div>
+      <div>正在接入 CarWith 独立车载副屏...</div>
+    </div>
+    
+    <img id="screen-stream" src="/api/stream" alt="Tesla Stream" style="display: none;" />
+
+<!-- 顶部悬浮工具栏已移除，保持全屏纯净 -->
+
+    <div id="stats">
+      规格: <span id="stat-res">1920x1080</span> | 视口: <span id="stat-vw">--</span> | 延迟: <span id="stat-ping">--</span>ms
+    </div>
+  </div>
+
+  <script>
+    const streamImg = document.getElementById('screen-stream');
+    const loading = document.getElementById('loading');
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const btnFitMode = document.getElementById('btn-fit-mode');
+    const btnReload = document.getElementById('btn-reload');
+    const btnZoomIn = document.getElementById('btn-zoom-in');
+    const btnZoomOut = document.getElementById('btn-zoom-out');
+    const statRes = document.getElementById('stat-res');
+    const statVw = document.getElementById('stat-vw');
+    const statPing = document.getElementById('stat-ping');
+    const container = document.getElementById('container');
+
+    let targetWidth = 1920;
+    let targetHeight = 1080;
+    let apiPrefix = '/api'; // 自动兼容 /api 与 /cgi-bin
+
+    function updateViewportInfo() {
+      statVw.innerText = `${window.innerWidth}x${window.innerHeight}`;
+    }
+    window.addEventListener('resize', updateViewportInfo);
+    updateViewportInfo();
+
+    // 挂挡分屏自适应切换模式 (contain 等比 vs fill 铺满)
+    let isFitMode = localStorage.getItem('tesla_fit_mode') === 'true';
+    function applyFitMode() {
+      if (isFitMode) {
+        streamImg.classList.add('fit-mode');
+        if (btnFitMode) {
+          btnFitMode.classList.add('active');
+          btnFitMode.innerText = '📐 等比居中';
+        }
+      } else {
+        streamImg.classList.remove('fit-mode');
+        if (btnFitMode) {
+          btnFitMode.classList.remove('active');
+          btnFitMode.innerText = '↔️ 挂挡自适应';
+        }
+      }
+    }
+    applyFitMode();
+
+    if (btnFitMode) {
+      btnFitMode.addEventListener('click', () => {
+        isFitMode = !isFitMode;
+        localStorage.setItem('tesla_fit_mode', isFitMode);
+        applyFitMode();
+      });
+    }
+
+    // 网页端音频流控 (纯原生 Web Audio API PCM 实时引擎，规避特斯拉挂D档静音检测)
+    const btnAudio = document.getElementById('btn-audio');
+    let audioPlaying = false;
+    let audioCtx = null;
+    let audioAbortController = null;
+    let audioReader = null;
+    let nextPlayTime = 0;
+    let activeAudioSources = new Set();
+    let currentAudioMode = 'web';
+
+    function updateAudioButtonUI(mode) {
+      currentAudioMode = mode;
+      if (btnAudio) {
+        if (mode === 'web' || mode === 'virtual') {
+          btnAudio.innerText = '🔊 网页声音';
+          btnAudio.style.background = 'rgba(0, 122, 255, 0.45)';
+          btnAudio.style.borderColor = 'rgba(0, 122, 255, 0.8)';
+        } else {
+          btnAudio.innerText = '🔇 网页静音';
+          btnAudio.style.background = '';
+          btnAudio.style.borderColor = '';
+        }
+      }
+    }
+
+    // 规避特斯拉车机 Chromium D档娱乐静音检测：压制 MediaSession 媒体会话
+    function suppressTeslaMediaSession() {
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.playbackState = 'playing';
+          if (!navigator.mediaSession.metadata) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: 'CarWith Virtualizer',
+              artist: 'HyperOS Virtual Car',
+              album: 'Tesla Screen'
+            });
+          }
+        } catch (e) {}
+      }
+    }
+
+    // 屏幕保活防休眠锁 (Screen Wake Lock API)
+    let wakeLockObj = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLockObj) {
+          wakeLockObj = await navigator.wakeLock.request('screen');
+          wakeLockObj.addEventListener('release', () => { wakeLockObj = null; });
+        }
+      } catch (e) {}
+    }
+    requestWakeLock();
+
+    // 倒挡 (R 档) 后台保活机制：
+    // 创建极其轻微的无声保活音轨，强制 Chromium 进程管理器将网页标记为高优先级媒体活跃页面
+    // 彻底免疫特斯拉切倒挡弹出后视镜头引发的后台标签冻结与内存回收 (Tab Discarding)
+    let bgKeepAliveAudio = null;
+    function initKeepAliveAudio() {
+      if (bgKeepAliveAudio) {
+        if (bgKeepAliveAudio.paused) bgKeepAliveAudio.play().catch(() => {});
+        return;
+      }
+      try {
+        bgKeepAliveAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQSAAAAA');
+        bgKeepAliveAudio.loop = true;
+        bgKeepAliveAudio.volume = 0.01;
+        bgKeepAliveAudio.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    // 全局触摸/点击自动恢复音频上下文 (捕获阶段监听，防止被 preventDefault 拦截导致 suspended)
+    function ensureAudioActive() {
+      suppressTeslaMediaSession();
+      initKeepAliveAudio();
+      requestWakeLock();
+      if (!audioCtx) {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            try {
+              audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+            } catch (e) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+        } catch (e) {}
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      if (!audioPlaying) {
+        startAudioStream();
+      }
+    }
+    ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'click', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, ensureAudioActive, { capture: true, passive: true });
+      document.addEventListener(evt, ensureAudioActive, { capture: true, passive: true });
+    });
+    // 页面加载后自动常驻连接音频流
+    setTimeout(() => { ensureAudioActive(); }, 200);
+
+    // 定时轮询压制 MediaSession 与恢复 AudioContext，确保行驶/切档全场景免静音
+    setInterval(() => {
+      suppressTeslaMediaSession();
+      if (bgKeepAliveAudio && bgKeepAliveAudio.paused) {
+        bgKeepAliveAudio.play().catch(() => {});
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }, 1000);
+
+    // 周期同步音频模式：高频 1s 轮询，保持音频流随时就绪，绝不意外掐断
+    setInterval(async () => {
+      try {
+        const r = await fetch('/api/status');
+        const data = await r.json();
+        if (data && data.audio_mode) {
+          updateAudioButtonUI(data.audio_mode);
+          if (!audioPlaying) {
+            startAudioStream();
+          }
+        }
+      } catch (e) {}
+    }, 1000);
+
+    // 页面可见性恢复时立即唤醒音频与图像触控通道（如切倒挡 R 档后切回 D 档恢复）
+    document.addEventListener('visibilitychange', () => {
+      suppressTeslaMediaSession();
+      if (!document.hidden) {
+        requestWakeLock();
+        if (bgKeepAliveAudio && bgKeepAliveAudio.paused) {
+          bgKeepAliveAudio.play().catch(() => {});
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!audioPlaying) {
+          startAudioStream();
+        }
+        // 挂挡恢复或从后视摄像头切回浏览器时，刷新串流画面并恢复触控
+        streamImg.src = apiPrefix + '/stream?t=' + Date.now();
+        if (!wsTouchReady || !wsTouch || wsTouch.readyState !== WebSocket.OPEN) {
+          connectWsTouch();
+        }
+      }
+    });
+
+    if (btnAudio) {
+      btnAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleAudio();
+      });
+    }
+
+    async function toggleAudio() {
+      // 这个悬浮按钮只控制网页端是否播放，不再改写手机系统声音流转；
+      // 系统路由唯一入口应是控制中心声音卡片中的“虚拟车机”。
+      if (!audioPlaying) {
+        startAudioStream();
+      } else {
+        stopAudioStream();
+      }
+    }
+
+    let pendingBytes = new Uint8Array(0);
+
+    async function startAudioStream() {
+      if (audioAbortController) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        console.warn('[WebAudio] AudioContext not supported on this browser.');
+        return;
+      }
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          try {
+            audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+          } catch (e) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx) {
+          audioCtx.onstatechange = () => {
+            if (audioPlaying && audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume().catch(() => {});
+            }
+          };
+        }
+      }
+
+      // 即使浏览器拒绝无手势 resume，也先建立 PCM 连接，确保服务端开始采集。
+      if (audioCtx && audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (e) {}
+      }
+
+      audioAbortController = new AbortController();
+      audioPlaying = true;
+      if (btnAudio) {
+        btnAudio.innerText = '🔊 网页声音';
+        btnAudio.style.background = 'rgba(0, 122, 255, 0.45)';
+        btnAudio.style.borderColor = 'rgba(0, 122, 255, 0.8)';
+      }
+
+      try {
+        const resp = await fetch(apiPrefix + '/audio.pcm?t=' + Date.now(), {
+          signal: audioAbortController.signal
+        });
+        if (!resp.ok || !resp.body) throw new Error('PCM response body is null');
+        const headerSr = parseInt(resp.headers.get('X-Audio-Sample-Rate')) || 48000;
+        const streamSampleRate = (headerSr >= 8000 && headerSr <= 192000) ? headerSr : (audioCtx ? audioCtx.sampleRate : 48000);
+        console.log('[WebAudio] Stream sample rate detected:', streamSampleRate);
+
+        audioReader = resp.body.getReader();
+        nextPlayTime = 0; // 重置时间轴，由首个 chunk 触发 120ms 安全超前排期
+
+        // 每次聚合 ~40ms 音频帧 (48kHz 下约为 7680 字节)，将节点创建频率降至 25次/秒，彻底消除 V8 引擎每 2~3 秒 Minor GC 引发的卡顿
+        const minChunkBytes = Math.max(3840, Math.round(streamSampleRate * 4 * 0.04));
+
+        while (audioPlaying) {
+          const { done, value } = await audioReader.read();
+          if (done) break;
+          if (!value || value.length === 0) continue;
+
+          const combined = new Uint8Array(pendingBytes.length + value.length);
+          if (pendingBytes.length > 0) combined.set(pendingBytes, 0);
+          combined.set(value, pendingBytes.length);
+
+          const usableBytes = combined.length - (combined.length % 4);
+          if (usableBytes < minChunkBytes) {
+            pendingBytes = combined;
+            continue;
+          }
+          pendingBytes = combined.slice(usableBytes);
+
+          if (audioCtx && audioCtx.state === 'suspended') {
+            try { audioCtx.resume(); } catch (e) {}
+          }
+          if (!audioCtx || audioCtx.state !== 'running') {
+            if (pendingBytes.length > 16384) {
+              pendingBytes = pendingBytes.slice(pendingBytes.length - 16384);
+            }
+            continue;
+          }
+
+          const numFrames = usableBytes / 4;
+          const dataView = new DataView(combined.buffer, combined.byteOffset, usableBytes);
+          const leftChannel = new Float32Array(numFrames);
+          const rightChannel = new Float32Array(numFrames);
+          for (let i = 0; i < numFrames; i++) {
+            const offset = i * 4;
+            leftChannel[i] = dataView.getInt16(offset, true) / 32768.0;
+            rightChannel[i] = dataView.getInt16(offset + 2, true) / 32768.0;
+          }
+
+          const audioBuffer = audioCtx.createBuffer(2, numFrames, streamSampleRate);
+          audioBuffer.copyToChannel(leftChannel, 0);
+          audioBuffer.copyToChannel(rightChannel, 1);
+          const source = audioCtx.createBufferSource();
+          source.buffer = audioBuffer;
+          source.connect(audioCtx.destination);
+          activeAudioSources.add(source);
+          source.onended = () => activeAudioSources.delete(source);
+
+          const now = audioCtx.currentTime;
+          // 自适应抖动缓冲算法 (Adaptive Jitter Buffer)：
+          // 当初次启动或网络严重欠载导致排期落后当前时间时，建立 120ms 安全超前缓冲
+          if (nextPlayTime <= now) {
+            nextPlayTime = now + 0.12;
+          }
+
+          const lead = nextPlayTime - now;
+          // 动态无感调速（呼吸式平衡缓冲，绝不突发打断或重叠截断，彻底消除 2~3 秒周期性顿挫）：
+          // 1. 积压过高 (> 280ms)：以 1.035x 极微幅超频追赶，平滑释放缓冲
+          // 2. 缓冲充裕 (> 170ms)：以 1.015x 细微追赶
+          // 3. 缓冲偏紧 (< 70ms)：以 0.985x 细微放缓，在欠载前为 Wi-Fi 争取蓄水时间
+          // 4. 黄金水位 (70ms ~ 170ms)：保持 1.0x 绝对匀速
+          let rate = 1.0;
+          if (lead > 0.28) {
+            rate = 1.035;
+          } else if (lead > 0.17) {
+            rate = 1.015;
+          } else if (lead < 0.07) {
+            rate = 0.985;
+          }
+          source.playbackRate.value = rate;
+
+          source.start(nextPlayTime);
+          nextPlayTime += (audioBuffer.duration / rate);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.log('[WebAudio] PCM stream hiccup, auto-reconnecting...', err);
+          if (audioPlaying) {
+            audioAbortController = null;
+            audioReader = null;
+            setTimeout(() => { if (audioPlaying) startAudioStream(); }, 500);
+          }
+        }
+      }
+    }
+
+    function stopAudioStream() {
+      audioPlaying = false;
+      // 立即停止已经排期但尚未播放的 AudioBufferSource，避免暂停后仍继续播完积压声音。
+      activeAudioSources.forEach(source => {
+        try { source.stop(0); } catch (e) {}
+      });
+      activeAudioSources.clear();
+      if (audioAbortController) {
+        try { audioAbortController.abort(); } catch (e) {}
+        audioAbortController = null;
+      }
+      if (audioReader) {
+        try { audioReader.cancel(); } catch (e) {}
+        audioReader = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.suspend(); } catch (e) {}
+      }
+      if (btnAudio) {
+        btnAudio.innerText = '🔇 网页静音';
+        btnAudio.style.background = '';
+        btnAudio.style.borderColor = '';
+      }
+      suppressTeslaMediaSession();
+    }
+    window.addEventListener('beforeunload', stopAudioStream);
+
+    // 智能探测 API 前缀 (/api vs /cgi-bin)
+    fetch('/api/ping')
+      .then(r => { if (!r.ok) apiPrefix = '/cgi-bin'; })
+      .catch(() => { apiPrefix = '/cgi-bin'; });
+
+    // 获取当前配置分辨率与音频状态
+    function refreshStatus() {
+      fetch('/api/status')
+        .then(r => r.json())
+        .then(data => {
+          if (data.audio_mode) {
+            updateAudioButtonUI(data.audio_mode);
+            // 手机端/控制中心已选择网页音频时，车机页面自动开流，无需再手点
+            if ((data.audio_mode === 'web' || data.audio_mode === 'virtual') && !audioPlaying) {
+              try { startAudioStream(); } catch (e) {}
+            }
+          }
+          if (data.resolution) {
+            const parts = data.resolution.split('x');
+            if (parts.length === 2) {
+              targetWidth = parseInt(parts[0]);
+              targetHeight = parseInt(parts[1]);
+              statRes.innerText = `${targetWidth}x${targetHeight}`;
+            }
+          }
+        })
+        .catch(() => {});
+    }
+    refreshStatus();
+    setInterval(refreshStatus, 3000);
+
+    streamImg.onload = () => {
+      loading.style.display = 'none';
+      streamImg.style.display = 'block';
+      if (streamImg.naturalWidth && streamImg.naturalHeight) {
+        targetWidth = streamImg.naturalWidth;
+        targetHeight = streamImg.naturalHeight;
+        statRes.innerText = `${targetWidth}x${targetHeight}`;
+      }
+    };
+
+    let retryCount = 0;
+    streamImg.onerror = () => {
+      loading.innerHTML = '<div style="color:#ef4444;">串流重连中...</div>';
+      retryCount++;
+      setTimeout(() => {
+        // 自动降级切换 /api/stream 与 /cgi-bin/stream
+        const streamPath = (retryCount % 2 === 1) ? '/cgi-bin/stream' : '/api/stream';
+        streamImg.src = streamPath + '?t=' + Date.now();
+      }, 1200);
+    };
+
+    // 全屏切换（若存在按钮则绑定）
+    if (btnFullscreen) {
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+    }
+
+    if (btnReload) {
+      btnReload.addEventListener('click', () => {
+        loading.style.display = 'flex';
+        streamImg.src = apiPrefix + '/stream?t=' + Date.now();
+      });
+    }
+
+    // =========================================================================
+    // WebSocket 触控极速信道 (延迟 < 2ms，比 HTTP Fetch 快 10 倍以上)
+    // =========================================================================
+    let wsTouch = null;
+    let wsTouchReady = false;
+
+    function connectWsTouch() {
+      try {
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${location.host}/ws/touch`;
+        wsTouch = new WebSocket(wsUrl);
+
+        wsTouch.onopen = () => {
+          wsTouchReady = true;
+        };
+
+        wsTouch.onclose = () => {
+          wsTouchReady = false;
+          setTimeout(connectWsTouch, 2000);
+        };
+
+        wsTouch.onerror = () => {
+          wsTouchReady = false;
+        };
+      } catch (e) {
+        wsTouchReady = false;
+      }
+    }
+    connectWsTouch();
+
+    // 单通道有序发送：优先 WebSocket（同一条 TCP，绝不乱序/重复）
+    // HTTP 仅作断线兜底，并用串行队列保证顺序
+    let _touchHttpQueue = Promise.resolve();
+    function sendTouchData(data) {
+      if (wsTouchReady && wsTouch && wsTouch.readyState === WebSocket.OPEN) {
+        try { wsTouch.send(JSON.stringify(data)); return; } catch (e) {}
+      }
+      // HTTP 兜底：串行，防止并发乱序导致拖动抖动
+      _touchHttpQueue = _touchHttpQueue.then(() => {
+        const qs = Object.entries(data).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+        return fetch(`${apiPrefix}/touch?${qs}`, { keepalive: true }).catch(() => {
+          const altPrefix = (apiPrefix === '/api') ? '/cgi-bin' : '/api';
+          return fetch(`${altPrefix}/touch?${qs}`, { keepalive: true }).catch(() => {});
+        });
+      }).catch(() => {});
+    }
+
+    function sendTouch(action, x, y, extra = '') {
+      const data = { action, x, y, w: targetWidth, h: targetHeight };
+      if (extra) {
+        const p = new URLSearchParams(extra);
+        p.forEach((v, k) => { data[k] = isNaN(v) ? v : Number(v); });
+      }
+      sendTouchData(data);
+    }
+
+    // 缩放快捷键 (真实原生双指 Pinch 缩放手势)
+    if (btnZoomIn) {
+      btnZoomIn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sendTouch('zoom', Math.round(targetWidth / 2), Math.round(targetHeight / 2), '&dir=in');
+      });
+    }
+    if (btnZoomOut) {
+      btnZoomOut.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sendTouch('zoom', Math.round(targetWidth / 2), Math.round(targetHeight / 2), '&dir=out');
+      });
+    }
+
+    function showRipple(clientX, clientY) {
+      // 禁用遮罩层注入，消除特斯拉浏览器图层重绘与屏幕闪烁
+    }
+
+    // =========================================================================
+    // 精准像素映射引擎（智能适应 Letterboxing 黑边、Pillarboxing 与 FitMode）
+    // =========================================================================
+    function getRelativeCoords(clientX, clientY) {
+      // 图片未显示时退回容器矩形，避免 0 尺寸导致坐标全错
+      let src = streamImg;
+      const ir = streamImg.getBoundingClientRect();
+      if (ir.width < 2 || ir.height < 2) {
+        src = document.getElementById('container') || streamImg;
+      }
+      const rect = src.getBoundingClientRect();
+      let renderW = rect.width;
+      let renderH = rect.height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (!src.classList.contains('fit-mode')) {
+        const targetAspect = targetWidth / targetHeight;
+        const elemAspect = rect.width / rect.height;
+        if (elemAspect > targetAspect) {
+          // 左右黑边
+          renderW = rect.height * targetAspect;
+          offsetX = (rect.width - renderW) / 2;
+        } else {
+          // 上下黑边
+          renderH = rect.width / targetAspect;
+          offsetY = (rect.height - renderH) / 2;
+        }
+      }
+
+      const xRel = clientX - (rect.left + offsetX);
+      const yRel = clientY - (rect.top + offsetY);
+
+      const xRatio = Math.max(0, Math.min(1, xRel / renderW));
+      const yRatio = Math.max(0, Math.min(1, yRel / renderH));
+
+      return {
+        x: Math.round(xRatio * targetWidth),
+        y: Math.round(yRatio * targetHeight)
+      };
+    }
+
+    // =========================================================================
+    // =========================================================================
+    // 实时双向超低延迟触控引擎 (60Hz 实时跟手拖拽 + 原生双指缩放 + 精准防误触点击)
+    // =========================================================================
+    let activePointers = new Map();
+    let isMultiTouch = false;
+    let lastMoveSent = 0;
+    let initialPinchDist = 0;
+
+    function isInsideHud(e) {
+      return false;
+    }
+
+    // 触屏原生事件支持 (特斯拉车机与手机/平板电容屏)
+    container.addEventListener('touchstart', (e) => {
+      ensureAudioActive();
+      if (isInsideHud(e)) return;
+      e.preventDefault();
+
+      if (e.touches.length >= 2) {
+        isMultiTouch = true;
+        const p0 = getRelativeCoords(e.touches[0].clientX, e.touches[0].clientY);
+        const p1 = getRelativeCoords(e.touches[1].clientX, e.touches[1].clientY);
+        initialPinchDist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        sendTouchData({
+          action: 0,
+          count: 2,
+          x0: p0.x,
+          y0: p0.y,
+          x1: p1.x,
+          y1: p1.y,
+          w: targetWidth,
+          h: targetHeight
+        });
+      } else if (e.touches.length === 1 && !isMultiTouch) {
+        const p = getRelativeCoords(e.touches[0].clientX, e.touches[0].clientY);
+        activePointers.set('touch0', {
+          startX: p.x,
+          startY: p.y,
+          curX: p.x,
+          curY: p.y,
+          startTime: performance.now(),
+          hasMoved: false
+        });
+        sendTouchData({ action: 0, x: p.x, y: p.y, w: targetWidth, h: targetHeight });
+      }
+    }, { passive: false });
+
+    container.addEventListener('touchmove', (e) => {
+      if (isInsideHud(e)) return;
+      e.preventDefault();
+      const now = performance.now();
+
+      if (e.touches.length >= 2 && isMultiTouch) {
+        if (now - lastMoveSent >= 15) {
+          lastMoveSent = now;
+          const p0 = getRelativeCoords(e.touches[0].clientX, e.touches[0].clientY);
+          const p1 = getRelativeCoords(e.touches[1].clientX, e.touches[1].clientY);
+          const curDist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+          sendTouchData({
+            action: 2,
+            count: 2,
+            x0: p0.x,
+            y0: p0.y,
+            x1: p1.x,
+            y1: p1.y,
+            w: targetWidth,
+            h: targetHeight
+          });
+
+          // 双指只发送原生 P2 事件；缩放与旋转完全由两个真实触点驱动。
+          // 旧版额外发送 zoom 会和 P2MOVE 叠加，造成高德地图放大抖动、旋转难以完成。
+        }
+      } else if (e.touches.length === 1 && !isMultiTouch) {
+        const ptr = activePointers.get('touch0');
+        if (ptr && now - lastMoveSent >= 15) {
+          lastMoveSent = now;
+          const p = getRelativeCoords(e.touches[0].clientX, e.touches[0].clientY);
+          const dist = Math.hypot(p.x - ptr.startX, p.y - ptr.startY);
+          if (dist > 8) {
+            ptr.hasMoved = true;
+          }
+          ptr.curX = p.x;
+          ptr.curY = p.y;
+          // 60Hz 实时流式下发 ACTION_MOVE，实现绝不迟滞的原生跟手滚动与拖拽
+          // 自适应：用真实事件间隔决定是否发送，不固定 22ms
+        const _now = Date.now();
+        if (!window._lastMoveTs || (_now - window._lastMoveTs) >= (window._moveGap || 16)) {
+          if (window._lastMoveTs) {
+            const g = _now - window._lastMoveTs;
+            window._moveGap = (window._moveGap || 16) * 0.7 + g * 0.3;
+            // 限制在 8~28ms 之间，跟随实际触控采样率
+            window._moveGap = Math.max(8, Math.min(28, window._moveGap));
+          }
+          window._lastMoveTs = _now;
+          sendTouchData({ action: 2, x: p.x, y: p.y, w: targetWidth, h: targetHeight });
+        }
+        }
+      }
+    }, { passive: false });
+
+    container.addEventListener('touchend', (e) => {
+      if (isInsideHud(e)) return;
+      e.preventDefault();
+
+      if (isMultiTouch) {
+        if (e.touches.length < 2) {
+          isMultiTouch = false;
+          initialPinchDist = 0;
+          sendTouchData({ action: 1, count: 2, w: targetWidth, h: targetHeight });
+        }
+      } else {
+        const ptr = activePointers.get('touch0');
+        if (ptr) {
+          activePointers.delete('touch0');
+          const dur = performance.now() - ptr.startTime;
+          const dist = Math.hypot(ptr.curX - ptr.startX, ptr.curY - ptr.startY);
+          const isTap = !ptr.hasMoved || (dist < 15 && dur < 450);
+
+          // 核心机制：单击判定 (位移 < 15px 且时长 < 450ms)
+          // 派发 ACTION_UP 并附带 tap: 1 标识，服务端原子双轨分发，保证弹窗与按钮 100% 触发点击！
+          sendTouchData({
+            action: 1,
+            tap: isTap ? 1 : 0,
+            x: ptr.curX,
+            y: ptr.curY,
+            w: targetWidth,
+            h: targetHeight
+          });
+        }
+      }
+    }, { passive: false });
+
+    container.addEventListener('touchcancel', (e) => {
+      if (isMultiTouch) {
+        isMultiTouch = false;
+        initialPinchDist = 0;
+        sendTouchData({ action: 1, count: 2, w: targetWidth, h: targetHeight });
+      } else {
+        const ptr = activePointers.get('touch0');
+        if (ptr) {
+          activePointers.delete('touch0');
+          sendTouchData({ action: 1, x: ptr.curX, y: ptr.curY, w: targetWidth, h: targetHeight });
+        }
+      }
+    }, { passive: false });
+
+    // 桌面鼠标与触控板支持
+    let isMouseDown = false;
+    let mouseStartX = 0, mouseStartY = 0;
+    let mouseCurX = 0, mouseCurY = 0;
+    let mouseStartTime = 0;
+    let mouseMoved = false;
+
+    container.addEventListener('mousedown', (e) => {
+      ensureAudioActive();
+      if (isInsideHud(e) || e.button !== 0) return;
+      isMouseDown = true;
+      mouseMoved = false;
+      const p = getRelativeCoords(e.clientX, e.clientY);
+      mouseStartX = p.x; mouseStartY = p.y;
+      mouseCurX = p.x; mouseCurY = p.y;
+      mouseStartTime = performance.now();
+      sendTouchData({ action: 0, x: p.x, y: p.y, w: targetWidth, h: targetHeight });
+    });
+
+    container.addEventListener('mousemove', (e) => {
+      if (!isMouseDown) return;
+      const now = performance.now();
+      if (now - lastMoveSent >= 15) {
+        lastMoveSent = now;
+        const p = getRelativeCoords(e.clientX, e.clientY);
+        const dist = Math.hypot(p.x - mouseStartX, p.y - mouseStartY);
+        if (dist > 8) mouseMoved = true;
+        mouseCurX = p.x; mouseCurY = p.y;
+        sendTouchData({ action: 2, x: p.x, y: p.y, w: targetWidth, h: targetHeight });
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!isMouseDown) return;
+      isMouseDown = false;
+      const p = getRelativeCoords(e.clientX, e.clientY);
+      const dur = performance.now() - mouseStartTime;
+      const dist = Math.hypot(p.x - mouseStartX, p.y - mouseStartY);
+      const isTap = !mouseMoved || (dist < 15 && dur < 450);
+
+      sendTouchData({
+        action: 1,
+        tap: isTap ? 1 : 0,
+        x: p.x,
+        y: p.y,
+        w: targetWidth,
+        h: targetHeight
+      });
+
+      if (!isTap && dist > 25 && dur < 350) {
+        sendTouch('swipe', mouseStartX, mouseStartY, `&x2=${p.x}&y2=${p.y}&dur=${Math.round(dur)}`);
+      }
+    });
+
+    container.addEventListener('wheel', (e) => {
+      if (isInsideHud(e)) return;
+      e.preventDefault();
+      const p = getRelativeCoords(e.clientX, e.clientY);
+      const dir = e.deltaY < 0 ? 'in' : 'out';
+      sendTouch('zoom', p.x, p.y, '&dir=' + dir);
+    }, { passive: false });
+
+    // 延迟 Ping 检测
+    setInterval(() => {
+      const t0 = performance.now();
+      fetch(apiPrefix + '/ping')
+        .then(() => {
+          statPing.innerText = Math.round(performance.now() - t0);
+        })
+        .catch(() => {
+          statPing.innerText = '--';
+        });
+    }, 2500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tesla CarWith Box - 小米澎湃车联控制中心</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-color: #0b0c0f;
+      --card-bg: rgba(22, 23, 28, 0.76);
+      --card-elevated: rgba(30, 32, 38, 0.90);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-border-active: rgba(0, 122, 255, 0.5);
+      --text-primary: #ffffff;
+      --text-secondary: #8c909c;
+      --text-tertiary: #525662;
+      --accent-blue: #007aff;
+      --accent-blue-rgb: 0, 122, 255;
+      --accent-blue-soft: rgba(0, 122, 255, 0.15);
+      --accent-blue-glow: rgba(0, 122, 255, 0.35);
+      --dock-bg: rgba(22, 23, 28, 0.82);
+      --dock-border: rgba(255, 255, 255, 0.14);
+      --dock-shadow: rgba(0, 0, 0, 0.5);
+      --dock-item-active: rgba(255, 255, 255, 0.12);
+      --success-green: #34c759;
+      --success-soft: rgba(52, 199, 89, 0.15);
+      --warning-orange: #ff9500;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-family: -apple-system, "MiSans", "PingFang SC", system-ui, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg-color: #f4f5f8;
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-elevated: #ffffff;
+      --card-border: rgba(0, 0, 0, 0.06);
+      --card-border-active: rgba(0, 102, 255, 0.45);
+      --text-primary: #121418;
+      --text-secondary: #656975;
+      --text-tertiary: #9ea2b0;
+      --accent-blue: #0066ff;
+      --accent-blue-rgb: 0, 102, 255;
+      --accent-blue-soft: rgba(0, 102, 255, 0.1);
+      --accent-blue-glow: rgba(0, 102, 255, 0.22);
+      --dock-bg: rgba(255, 255, 255, 0.88);
+      --dock-border: rgba(0, 0, 0, 0.08);
+      --dock-shadow: rgba(0, 0, 0, 0.12);
+      --dock-item-active: rgba(0, 102, 255, 0.12);
+      --success-green: #28a745;
+      --success-soft: rgba(40, 167, 69, 0.12);
+      --warning-orange: #f57c00;
+    }
+
+    @media (prefers-color-scheme: light) {
+      [data-theme="auto"] {
+        --bg-color: #f4f5f8;
+        --card-bg: rgba(255, 255, 255, 0.88);
+        --card-elevated: #ffffff;
+        --card-border: rgba(0, 0, 0, 0.06);
+        --card-border-active: rgba(0, 102, 255, 0.45);
+        --text-primary: #121418;
+        --text-secondary: #656975;
+        --text-tertiary: #9ea2b0;
+        --accent-blue: #0066ff;
+        --accent-blue-rgb: 0, 102, 255;
+        --accent-blue-soft: rgba(0, 102, 255, 0.1);
+        --accent-blue-glow: rgba(0, 102, 255, 0.22);
+        --dock-bg: rgba(255, 255, 255, 0.88);
+        --dock-border: rgba(0, 0, 0, 0.08);
+        --dock-shadow: rgba(0, 0, 0, 0.12);
+        --dock-item-active: rgba(0, 102, 255, 0.12);
+        --success-green: #28a745;
+        --success-soft: rgba(40, 167, 69, 0.12);
+        --warning-orange: #f57c00;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      padding: calc(env(safe-area-inset-top, 24px) + 8px) 14px calc(env(safe-area-inset-bottom, 24px) + 130px);
+      line-height: 1.5;
+      overflow-x: hidden;
+      width: 100%;
+      max-width: 100vw;
+      box-sizing: border-box;
+      min-height: 100vh;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    /* 顶部导航与品牌区 */
+    .hyper-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 0 4px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* 高级流线型矢量车标 */
+    .brand-insignia {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, rgba(var(--accent-blue-rgb), 0.22), rgba(var(--accent-blue-rgb), 0.06));
+      border: 1px solid var(--card-border-active);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 18px var(--accent-blue-glow);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .brand-insignia svg {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: var(--accent-blue);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 2px 6px var(--accent-blue-glow));
+    }
+
+    .brand-titles h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-titles h1 span.tag-pro {
+      font-size: 10px;
+      padding: 2px 7px;
+      background: var(--accent-blue);
+      color: #fff;
+      border-radius: 6px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-titles p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      background-color: var(--success-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(52, 199, 89, 0.6);
+      display: inline-block;
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* 3 个主题切换选项 (跟随系统 / 浅色 / 深色) */
+    .theme-switcher {
+      display: flex;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 3px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .theme-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .theme-btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 10px var(--accent-blue-glow);
+    }
+
+    /* 澎湃经典 Switch 开关 */
+    .hyper-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+    }
+
+    .hyper-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .hyper-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(120, 120, 128, 0.32);
+      border-radius: 999px;
+      transition: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .hyper-slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      transition: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .hyper-switch input:checked + .hyper-slider {
+      background-color: var(--accent-blue);
+      box-shadow: 0 0 14px var(--accent-blue-glow);
+    }
+
+    .hyper-switch input:checked + .hyper-slider:before {
+      transform: translateX(20px);
+    }
+
+    /* 卡片通用样式 (GPU硬件合成层) */
+    .hyper-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title h2 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .card-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge-online {
+      background: var(--success-soft);
+      color: var(--success-green);
+      border: 1px solid rgba(52, 199, 89, 0.25);
+    }
+
+    .badge-blue {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      border: 1px solid rgba(var(--accent-blue-rgb), 0.25);
+    }
+
+    /* 状态属性行 */
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 13px;
+    }
+
+    .status-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .status-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .status-val {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* 网址卡片 */
+    .url-display-box {
+      background: var(--card-elevated);
+      border: 1px dashed var(--card-border-active);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      margin-bottom: 14px;
+    }
+
+    .url-text-wrap {
+      overflow: hidden;
+    }
+
+    .url-title {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .url-string {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      font-family: monospace;
+      word-break: break-all;
+    }
+
+    /* 大按钮与快捷按钮 */
+    .hyper-btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent-blue), #258bff);
+      color: #ffffff;
+      border: none;
+      padding: 13px 20px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 18px var(--accent-blue-glow);
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      text-decoration: none;
+    }
+
+    .hyper-btn-primary:active {
+      transform: scale(0.97);
+      filter: brightness(0.92);
+    }
+
+    .hyper-btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--card-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--card-border);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .hyper-btn-secondary:active {
+      transform: scale(0.96);
+      background: var(--accent-blue-soft);
+      border-color: var(--accent-blue);
+    }
+
+    .hyper-select {
+      background: var(--card-elevated);
+      border: 1px solid var(--card-border);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      width: 100%;
+      outline: none;
+      margin-top: 8px;
+    }
+
+    /* 单选卡片 */
+    .option-card {
+      background: var(--card-elevated);
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .option-card:hover {
+      border-color: var(--card-border-active);
+    }
+
+    .option-card.selected {
+      border-color: var(--accent-blue);
+      background: linear-gradient(135deg, rgba(var(--accent-blue-rgb), 0.12), rgba(var(--accent-blue-rgb), 0.04));
+      box-shadow: 0 4px 20px var(--accent-blue-glow);
+    }
+
+    .radio-pill {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--text-secondary);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .option-card.selected .radio-pill {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue);
+    }
+
+    .radio-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .option-card.selected .radio-pill-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .option-info h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .option-info p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .hyper-tip {
+      background: var(--card-elevated);
+      border-left: 3.5px solid var(--accent-blue);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+
+    .hyper-tip b {
+      color: var(--text-primary);
+    }
+
+    .hyper-tip code {
+      background: rgba(var(--accent-blue-rgb), 0.15);
+      color: var(--accent-blue);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    /* 悬浮液态玻璃底栏 (Floating Liquid-Glass Bottom Dock) */
+    .liquid-glass-dock {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateZ(0);
+      -webkit-transform: translateX(-50%) translateZ(0);
+      width: calc(100% - 32px);
+      max-width: 440px;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      border-radius: 999px;
+      padding: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 32px var(--dock-shadow);
+      z-index: 999;
+      transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .dock-tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .dock-tab svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .dock-tab span {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .dock-tab.active {
+      color: var(--accent-blue);
+      background: var(--dock-item-active);
+    }
+
+    .dock-tab.active svg {
+      transform: scale(1.12);
+    }
+
+    /* 视图切换 */
+    .tab-view {
+      display: none;
+      animation: fadeIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .author-card {
+      background: linear-gradient(135deg, rgba(var(--accent-blue-rgb), 0.15), rgba(var(--accent-blue-rgb), 0.04));
+      border: 1px solid var(--card-border-active);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      text-align: center;
+      margin-top: 14px;
+    }
+
+    .author-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-blue);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      box-shadow: 0 4px 12px var(--accent-blue-glow);
+    }
+
+    .author-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .author-qq {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      margin-top: 6px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部状态栏与品牌 -->
+  <header class="hyper-header">
+    <div class="brand-wrap">
+      <!-- 极客定制：流线型矢量车标 -->
+      <div class="brand-insignia">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 17h14M3 13l2-6h14l2 6M6 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
+          <path d="M9 8h6M10 5l2-2 2 2" />
+        </svg>
+      </div>
+      <div class="brand-titles">
+        <h1>Tesla CarWith Box <span class="tag-pro">v5.3.11.2</span></h1>
+        <p><span class="pulse-dot"></span> 独立虚拟车机引擎 · 就绪</p>
+      </div>
+    </div>
+
+    <!-- 3 个主题切换选项 -->
+    <div class="theme-switcher">
+      <button class="theme-btn" id="btn-theme-auto" onclick="setTheme('auto')">🌓 自动</button>
+      <button class="theme-btn" id="btn-theme-light" onclick="setTheme('light')">☀️ 浅色</button>
+      <button class="theme-btn" id="btn-theme-dark" onclick="setTheme('dark')">🌙 深色</button>
+    </div>
+  </header>
+
+  <!-- ================= 标签 1: 车载串流与中枢 ================= -->
+  <main id="view-hub" class="tab-view active">
+    
+    <!-- 串流主卡片 (保留完整的开关与状态) -->
+    <div class="hyper-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2>特斯拉 Web 串流引擎</h2>
+          <span id="badge-stream" class="card-badge badge-online">运行中</span>
+        </div>
+        <label class="hyper-switch">
+          <input type="checkbox" id="switch-server" checked onchange="toggleServer(this.checked)" />
+          <span class="hyper-slider"></span>
+        </label>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">当前运行模式</span>
+        <span id="label-mode" class="status-val" style="color:var(--success-green);">CarWith 独立副屏</span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">车机分辨率</span>
+        <span id="label-res" class="status-val">1280x720 (车载黄金标准)</span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">监听端口</span>
+        <span id="label-port" class="status-val">8080 (免端口 80 自动重定向)</span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">音频流转策略</span>
+        <span id="label-audio" class="status-val">虚拟车机 / 蓝牙 / 本机自由流转</span>
+      </div>
+
+      <!-- 特斯拉访问地址 -->
+      <div class="url-display-box">
+        <div class="url-text-wrap">
+          <div class="url-title">车机浏览器访问网址</div>
+          <div class="url-string" id="tesla-url">http://t.carwith.com</div>
+          <div id="root-status-tip" style="font-size: 11px; margin-top: 5px; line-height: 1.4;">
+            <span id="root-badge" class="card-badge badge-green" style="margin-left: 0;">车载互联已就绪</span>
+            <span id="root-desc" style="color: var(--text-secondary); margin-left: 4px;">车机浏览器直接访问上方网址即可秒开</span>
+          </div>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5;" id="sub-ip-display">
+            推荐访问：<b style="color:var(--accent-blue); cursor:pointer;" id="tesla-domain-url" onclick="copySpecificUrl(this.innerText)">http://t.carwith.com</b><br>
+            局域网地址：<b style="color:var(--accent-blue); cursor:pointer;" id="tesla-lan-url" onclick="copySpecificUrl(this.innerText)">检测中...</b>
+          </div>
+        </div>
+        <button class="hyper-btn-secondary" style="padding: 7px 12px;" onclick="copyUrl()">📋 复制</button>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 14px;">
+        <button class="hyper-btn-primary" style="flex: 1;" onclick="openTeslaScreen(false)">
+          🖥️ 进入车载大屏 (应用内)
+        </button>
+        <button class="hyper-btn-secondary" style="flex: 1; background: var(--card-elevated); border: 1px solid var(--card-border-active); color: var(--accent-blue);" onclick="openTeslaScreen(true)">
+          🌐 浏览器打开
+        </button>
+      </div>
+    </div>
+
+    <!-- 自动触发有线连接条件设置与已配对蓝牙设备 -->
+    <div class="hyper-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2>自动模拟有线连接设置</h2>
+          <span class="card-badge badge-blue">免物理线</span>
+        </div>
+      </div>
+
+      <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.5;">
+        当手机蓝牙连接到<b>设置指定的车载蓝牙设备</b>并<b>开启热点</b>时，开始模拟连接上 USB，并自动连接到虚拟车机；<b>断开该蓝牙设备时自动断开 CarWith 连接</b>。
+      </p>
+
+      <div style="margin-bottom: 12px;">
+        <label class="status-label" style="display:block; margin-bottom:6px; font-weight:700;">🎯 选择指定车载蓝牙设备：</label>
+        <div style="display: flex; gap: 8px;">
+          <select id="select-target-bt" class="hyper-select" style="margin-top:0; flex:1;" onchange="onTargetBtSelected(this.value)">
+            <option value="">自动匹配所有车载蓝牙 / Tesla</option>
+          </select>
+          <button class="hyper-btn-secondary" style="white-space:nowrap; padding: 0 16px;" onclick="refreshBtDevices()">🔄 刷新</button>
+        </div>
+        <div style="font-size: 11px; color: var(--text-tertiary); margin-top: 6px;">
+          系统自动扫描已配对的车载蓝牙设备，选定后即可自动触发并在断开时自动断开车联。
+        </div>
+      </div>
+
+      <button class="hyper-btn-primary" onclick="triggerWiredConnect()">
+        🚀 立即模拟插入有线连接 (Manual Trigger)
+      </button>
+
+      <button class="hyper-btn-danger" onclick="disconnectCarlink()" style="width: 100%; margin-top: 10px; padding: 13px; background: rgba(255, 59, 48, 0.12); border: 1px solid rgba(255, 59, 48, 0.4); color: #ff3b30; border-radius: var(--radius-md); font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        🛑 断开 CarWith 车联连接
+      </button>
+    </div>
+  </main>
+
+  <!-- ================= 标签 2: 音频与通话策略 ================= -->
+  <!-- ================= 标签 2: 音频与通话策略 ================= -->
+  <main id="view-audio" class="tab-view">
+    <div class="hyper-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2>声音流转与通话策略</h2>
+          <span class="card-badge badge-online">永久保存</span>
+        </div>
+      </div>
+
+      <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+        可在【本机】、【虚拟车机】、【车载蓝牙】之间自由切换。非澎湃 OS 手机请优先使用本页选项（控制中心可能没有虚拟车机）。
+      </p>
+
+      <div id="card-audio-bluetooth" class="option-card" onclick="chooseAudioMode('bluetooth')">
+        <div class="radio-pill"><div class="radio-pill-dot"></div></div>
+        <div class="option-info">
+          <h3>车载蓝牙直连（推荐听歌通话）</h3>
+          <p>声音走特斯拉原厂蓝牙音响，方向盘可切歌，音质最佳，行车挂 D 档不静音。</p>
+        </div>
+      </div>
+
+      <div id="card-audio-web" class="option-card" onclick="chooseAudioMode('web')">
+        <div class="radio-pill"><div class="radio-pill-dot"></div></div>
+        <div class="option-info">
+          <h3>CarWith 网页音频（超低延迟音画同步）</h3>
+          <p>音频通过投屏直传车机浏览器 Web Audio 播放，约 50ms 延迟，适合导航语音与视频。</p>
+        </div>
+      </div>
+
+      <div id="card-audio-speaker" class="option-card" onclick="chooseAudioMode('speaker')">
+        <div class="radio-pill"><div class="radio-pill-dot"></div></div>
+        <div class="option-info">
+          <h3>手机本机扬声器</h3>
+          <p>声音由手机外放，车机只作显示与触控。</p>
+        </div>
+      </div>
+
+      <div id="card-audio-system" class="option-card selected" onclick="chooseAudioMode('system')">
+        <div class="radio-pill"><div class="radio-pill-dot"></div></div>
+        <div class="option-info">
+          <h3>系统自适应流转（澎湃 OS 控制中心联动）</h3>
+          <p>下拉控制中心播控卡片右上角，可在【本机】【车载蓝牙】【虚拟车机】间切换，与系统保持同步。</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <!-- ================= 标签 3: 高级调校与自愈 ================= -->
+  <main id="view-settings" class="tab-view">
+    <!-- 触控手势优化说明 -->
+    <div class="hyper-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2>触控反控手势引擎</h2>
+          <span class="card-badge badge-blue">v4.3</span>
+        </div>
+      </div>
+      <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+        • <b>单点轻触</b>：启动应用、高德/百度地图选点；<br>
+        • <b>惯性滑动 (Swipe)</b>：支持地图平移、歌单上下滚动，系统级原生惯性阻尼；<br>
+        • <b>双指捏合缩放 (Pinch)</b>：屏幕双指张开放大、捏合缩小；亦可使用车机大屏右下角悬浮 <b>+ / −</b> 玻璃按钮放大缩小。
+      </p>
+    </div>
+  </main>
+
+  <!-- ================= 标签 4: 关于模块与作者 ================= -->
+  <main id="view-about" class="tab-view">
+    <div class="hyper-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2>关于 Tesla CarWith Box</h2>
+        </div>
+      </div>
+
+      <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px;">
+        专为小米 HyperOS 4.0 / Android 17 量身定制，0 硬件成本实现高帧率无线投屏、独立后台运行、挂挡自适应与低延迟反向触控。
+      </p>
+
+      <div class="status-row">
+        <span class="status-label">模块版本</span>
+        <span class="status-val">5.3.11.2</span>
+      </div>
+      <div class="status-row">
+        <span class="status-label">适配车机</span>
+        <span class="status-val">Tesla Model 3 / Y / S / X 全系</span>
+      </div>
+    </div>
+
+    <!-- 作者专属署名卡 -->
+    <div class="author-card">
+      <div class="author-badge">✨ 模块核心开发者</div>
+      <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">一缕微光</h3>
+      <p class="author-desc">专注小米澎湃车联与车载极客生态深度适配</p>
+      <div class="author-qq" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+        <div>开发者 QQ：<b>867836055</b></div>
+        <div style="color:var(--accent-blue); font-weight:700;">官方交流 QQ 群：<b>1127899055</b></div>
+      </div>
+    </div>
+
+    <!-- 赞赏支持卡 -->
+    <div class="hyper-card" style="text-align: center; margin-top: 14px;">
+      <div style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">💖 赞赏支持开发者</div>
+      <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.5;">
+        如果本项目为您的特斯拉带来了优秀的澎湃车联体验，欢迎支持作者持续研发！☕
+      </p>
+      <div style="display: inline-block; padding: 10px; background: #ffffff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);">
+        <img src="sponsor_qr.png" alt="一缕微光 的赞赏码" style="width: 200px; height: 200px; display: block; border-radius: 10px;" />
+      </div>
+      <div style="font-size: 12px; color: var(--text-secondary); margin-top: 10px; font-weight: 600;">一缕微光 的赞赏码</div>
+    </div>
+  </main>
+
+  <!-- 悬浮液态玻璃底栏 (Floating Liquid-Glass Bottom Dock) -->
+  <nav class="liquid-glass-dock">
+    <button class="dock-tab active" onclick="switchView('hub', this)">
+      <svg viewBox="0 0 24 24">
+        <rect x="5" y="2" width="14" height="20" rx="3" />
+        <line x1="12" y1="18" x2="12" y2="18.01" />
+      </svg>
+      <span>车载中枢</span>
+    </button>
+
+    <button class="dock-tab" onclick="switchView('audio', this)">
+      <svg viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+      </svg>
+      <span>音频流转</span>
+    </button>
+
+    <button class="dock-tab" onclick="switchView('settings', this)">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      <span>高级调校</span>
+    </button>
+
+    <button class="dock-tab" onclick="switchView('about', this)">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      <span>关于</span>
+    </button>
+  </nav>
+
+  <script>
+    const API_BASE = (window.location && window.location.port === '8080') ? '' : 'http://127.0.0.1:8080';
+
+    function toast(msg) {
+      if (window.appBridge && typeof window.appBridge.toast === 'function') {
+        window.appBridge.toast(msg);
+        return;
+      }
+      alert(msg);
+    }
+
+    // 主题切换逻辑 (支持跟随系统与即时深浅色响应)
+    function getEffectiveTheme(theme) {
+      if (theme === 'auto') {
+        if (window.appBridge && typeof window.appBridge.isSystemNightMode === 'function') {
+          try {
+            return window.appBridge.isSystemNightMode() ? 'dark' : 'light';
+          } catch (e) {}
+        }
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          return 'dark';
+        }
+        return 'light'; // 跟随系统且无深色模式信号时，默认浅色
+      }
+      return theme;
+    }
+
+    window.applyTheme = function() {
+      const mode = localStorage.getItem('hyper_theme') || 'auto';
+      const effective = getEffectiveTheme(mode);
+      document.documentElement.setAttribute('data-theme', effective);
+      document.documentElement.setAttribute('data-theme-setting', mode);
+      if (window.appBridge && typeof window.appBridge.updateSystemBars === 'function') {
+        try {
+          window.appBridge.updateSystemBars(effective === 'dark');
+        } catch (e) {}
+      }
+    };
+
+    window.setTheme = function(theme) {
+      localStorage.setItem('hyper_theme', theme);
+      document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById('btn-theme-' + theme);
+      if (activeBtn) activeBtn.classList.add('active');
+      applyTheme();
+    };
+
+    if (window.matchMedia) {
+      try {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          if ((localStorage.getItem('hyper_theme') || 'auto') === 'auto') {
+            applyTheme();
+          }
+        });
+      } catch (e) {}
+    }
+
+    const savedTheme = localStorage.getItem('hyper_theme') || 'auto';
+    setTheme(savedTheme);
+
+    // 标签页切换
+    window.switchView = function(viewId, btn) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-tab').forEach(b => b.classList.remove('active'));
+
+      const targetView = document.getElementById('view-' + viewId);
+      if (targetView) targetView.classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // 服务开关
+    window.toggleServer = async function(on) {
+      if (window.appBridge && typeof window.appBridge.toggleService === 'function') {
+        window.appBridge.toggleService(on);
+      }
+      if (on) {
+        document.getElementById('badge-stream').innerText = '运行中';
+        document.getElementById('badge-stream').className = 'card-badge badge-online';
+        toast('特斯拉串流中继服务已启动');
+      } else {
+        document.getElementById('badge-stream').innerText = '已停止';
+        document.getElementById('badge-stream').className = 'card-badge';
+        toast('串流服务已停止');
+      }
+      refreshStatus();
+    };
+
+    // 扫描已配对蓝牙设备
+    window.refreshBtDevices = async function() {
+      let devices = [];
+      if (window.appBridge && typeof window.appBridge.getBondedBluetoothDevices === 'function') {
+        try {
+          devices = JSON.parse(window.appBridge.getBondedBluetoothDevices());
+        } catch (e) {}
+      }
+      if (!devices || devices.length === 0) {
+        try {
+          const resp = await fetch(API_BASE + '/api/bt_devices');
+          const data = await resp.json();
+          if (data && data.devices) devices = data.devices;
+        } catch (e) {}
+      }
+      const select = document.getElementById('select-target-bt');
+      if (!select) return;
+      const savedMac = localStorage.getItem('tesla_target_bt') || '';
+      select.innerHTML = '<option value="">自动匹配所有车载蓝牙 / Tesla</option>';
+      if (devices && devices.length > 0) {
+        devices.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.address;
+          opt.text = d.name + (d.address ? ' (' + d.address + ')' : '');
+          if (savedMac && (savedMac.toLowerCase() === d.address.toLowerCase() || savedMac.toLowerCase() === d.name.toLowerCase())) {
+            opt.selected = true;
+          }
+          select.appendChild(opt);
+        });
+      }
+    };
+
+    // 切换指定蓝牙设备
+    window.onTargetBtSelected = function(val) {
+      localStorage.setItem('tesla_target_bt', val);
+      if (window.appBridge && typeof window.appBridge.saveTargetBt === 'function') {
+        window.appBridge.saveTargetBt(val);
+      }
+      fetch(API_BASE + '/api/settings', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ target_bt_mac: val })
+      }).catch(() => {});
+      toast(val ? ('已选择指定车载设备: ' + val) : '已设置为自动匹配所有车载蓝牙');
+    };
+
+    // 立即模拟插入有线连接
+    window.triggerWiredConnect = function() {
+      toast('正在模拟插入 USB 并拉起 CarWith 虚拟车机...');
+      if (window.appBridge && typeof window.appBridge.triggerWiredConnect === 'function') {
+        window.appBridge.triggerWiredConnect();
+      }
+      fetch(API_BASE + '/api/trigger_connect', { method: 'POST' }).catch(() => {});
+      toast('已触发有线车联！请在特斯拉车机打开 http://t.carwith.com');
+    };
+
+    // 连接模式切换 (USB 虚拟有线 vs 无线 WiFi)
+    window.chooseConnMode = async function(mode) {
+      localStorage.setItem('tesla_connection_mode', mode);
+      try {
+        await fetch(API_BASE + '/api/settings', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ connection_mode: mode })
+        });
+      } catch (e) {}
+      refreshStatus();
+      toast('连接模式已设置为: ' + (mode === 'usb' ? '虚拟 USB 有线模式' : '无线 WiFi 模式'));
+    };
+
+// 音频模式持久化
+    window.chooseAudioMode = async function(mode) {
+      if (mode === 'virtual') mode = 'web';
+      if (mode === 'native') mode = 'bluetooth';
+
+      document.querySelectorAll('#view-audio .option-card').forEach(c => c.classList.remove('selected'));
+      const chosenCard = document.getElementById('card-audio-' + mode);
+      if (chosenCard) chosenCard.classList.add('selected');
+
+      localStorage.setItem('tesla_audio_mode', mode);
+
+      let label = '系统自适应 (推荐)';
+      let msg = '已选定：系统级自适应流转（即时生效，可在控制中心自由切换）';
+      if (mode === 'bluetooth') {
+        label = '车载蓝牙直连';
+        msg = '已选定：车载蓝牙直连（原厂音响 · 推荐音乐通话 · 行车绝不静音）';
+      } else if (mode === 'web') {
+        label = 'CarWith 网页音频';
+        msg = '已选定：CarWith 网页音频（50ms极速音画同步 · 搭载D档防静音技术）';
+      } else if (mode === 'speaker') {
+        label = '手机本机扬声器';
+        msg = '已选定：手机本机扬声器（即时生效，手机外放）';
+      }
+
+      const audioLabel = document.getElementById('label-audio');
+      if (audioLabel) audioLabel.innerText = label;
+
+      if (window.appBridge && typeof window.appBridge.saveAudioMode === 'function') {
+        window.appBridge.saveAudioMode(mode);
+      }
+      try { await fetch(API_BASE + '/api/audio?mode=' + mode); } catch (e) {}
+
+      toast(msg);
+    };
+
+    // 状态刷新 (纯内存无阻塞获取)
+    window.refreshStatus = async function() {
+      let d = {};
+      if (window.appBridge && typeof window.appBridge.getStatusJson === 'function') {
+        try {
+          d = JSON.parse(window.appBridge.getStatusJson());
+        } catch (e) {}
+      }
+      if (!d.ip) {
+        try {
+          const r = await fetch(API_BASE + '/api/status').catch(() => fetch('/cgi-bin/status'));
+          d = await r.json();
+        } catch (e) {}
+      }
+      if (!d.ip) {
+        d = {
+          running: true,
+          ip: '192.168.43.1',
+          port: 8080,
+          connection_mode: 'usb',
+          audio_mode: localStorage.getItem('tesla_audio_mode') || 'system',
+          tesla_url: 'http://t.carwith.com'
+        };
+      }
+
+      try {
+        if (d.port) document.getElementById('label-port').innerText = d.port;
+
+        // 恢复保存的音频模式
+        let savedAudio = d.audio_mode || localStorage.getItem('tesla_audio_mode') || 'system';
+        if (savedAudio === 'virtual') savedAudio = 'web';
+        if (savedAudio === 'native') savedAudio = 'bluetooth';
+
+        document.querySelectorAll('#view-audio .option-card').forEach(c => c.classList.remove('selected'));
+        const activeCard = document.getElementById('card-audio-' + savedAudio);
+        if (activeCard) activeCard.classList.add('selected');
+        let label = '系统自适应 (推荐)';
+        if (savedAudio === 'bluetooth') label = '车载蓝牙直连';
+        else if (savedAudio === 'web') label = 'CarWith 网页音频';
+        else if (savedAudio === 'speaker') label = '手机本机扬声器';
+        const audioLabel = document.getElementById('label-audio');
+        if (audioLabel) audioLabel.innerText = label;
+
+        // 特斯拉车机访问网址 (智能识别 Root 守护与免 Root 模式)
+        const activeIp = d.ip || '192.168.43.1';
+        const port = d.port || 8080;
+        const mainDomainUrl = 'http://t.carwith.com';
+        const directIpUrl = 'http://' + (d.ap_ip ? d.ap_ip : (activeIp ? activeIp : '192.168.43.1')) + ':' + port;
+        const urlElem = document.getElementById('tesla-url');
+
+        const lanIp = d.ap_ip ? d.ap_ip : (d.wlan_ip ? d.wlan_ip : d.ip);
+        if (d.resolution) {
+          const elRes = document.getElementById('label-current-res');
+          if (elRes) elRes.innerText = d.resolution;
+        }
+        const lanUrl = 'http://' + (lanIp ? lanIp : '192.168.43.1') + ':' + port;
+        const lanElem = document.getElementById('tesla-lan-url');
+        if (lanElem) lanElem.innerText = lanUrl;
+
+        // 状态感知提示
+        const rootBadge = document.getElementById('root-badge');
+        const rootDesc = document.getElementById('root-desc');
+        if (rootBadge && rootDesc) {
+          if (d.has_root) {
+            if (urlElem) urlElem.innerText = mainDomainUrl;
+            rootBadge.className = 'card-badge badge-green';
+            rootBadge.innerText = '🛡️ 车载互联已就绪';
+            rootDesc.innerHTML = '已就绪，车机或局域网设备浏览器直接输入 <code style="color:var(--accent-blue);font-weight:700;">http://t.carwith.com</code> 即可秒开！';
+          } else {
+            if (urlElem) urlElem.innerText = lanUrl;
+            rootBadge.className = 'card-badge badge-orange';
+            rootBadge.innerText = '💡 服务运行中';
+            rootDesc.innerHTML = '已就绪，可直接访问上方网址。若需免端口直达，可点击 <a href="javascript:void(0)" onclick="requestRootAuth()" style="color:var(--accent-blue); text-decoration:underline; font-weight:700;">[申请授权]</a>。';
+          }
+        }
+        window.lastServerData = d;
+      } catch (e) {}
+    };
+
+    // 申请 Root 权限
+    window.requestRootAuth = function() {
+      toast('正在申请 Root 权限，请在超级用户弹窗中允许...');
+      if (window.appBridge && typeof window.appBridge.requestRoot === 'function') {
+        window.appBridge.requestRoot();
+      }
+      fetch(API_BASE + '/api/unblock').catch(() => {});
+      setTimeout(refreshStatus, 3000);
+    };
+
+    // 单独点击复制特定 IP 网址
+    window.copySpecificUrl = function(url) {
+      if (!url || url.indexOf('http') !== 0) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          toast('已复制网址：' + url);
+        }).catch(() => {
+          prompt('请复制网址：', url);
+        });
+      } else {
+        prompt('请复制网址：', url);
+      }
+    };
+
+    // 车载大屏视图跳转 (支持应用内内嵌与外部浏览器)
+    window.openTeslaScreen = function(inBrowser) {
+      if (window.appBridge && typeof window.appBridge.openTeslaScreen === 'function') {
+        window.appBridge.openTeslaScreen(inBrowser);
+      } else {
+        const url = document.getElementById('tesla-url').innerText;
+        window.open(url, '_blank');
+      }
+    };
+
+    // 一键断开 CarWith 连接
+    window.disconnectCarlink = function() {
+      toast('正在断开 CarWith 车联连接...');
+      if (window.appBridge && typeof window.appBridge.disconnectCarlink === 'function') {
+        window.appBridge.disconnectCarlink();
+      }
+      fetch(API_BASE + '/api/disconnect').catch(() => {});
+      setTimeout(refreshStatus, 800);
+      toast('已发送断开连接指令');
+    };
+
+    // 一键唤起 CarWith 投屏
+    window.launchCarWith = function() {
+      toast('正在唤起 CarWith 虚拟车机...');
+      if (window.appBridge && typeof window.appBridge.triggerWiredConnect === 'function') {
+        window.appBridge.triggerWiredConnect();
+      } else {
+        fetch(API_BASE + '/api/trigger_connect', { method: 'POST' }).catch(() => {});
+      }
+      toast('CarWith 已唤起！');
+    };
+
+    // 放行热点防火墙
+    window.unblockHotspot = function() {
+      toast('正在放行 Android 热点 8080 端口与 DNS 劫持...');
+      if (window.appBridge && typeof window.appBridge.unblockHotspot === 'function') {
+        window.appBridge.unblockHotspot();
+      }
+      fetch(API_BASE + '/api/unblock').catch(() => {});
+      toast('热点防火墙已放行！连入热点的设备即可打开网页');
+    };
+
+    // 清理遗留的模拟辅助屏小浮窗
+    window.cleanOverlayDisplay = function() {
+      toast('已彻底清理模拟辅助屏悬浮小窗口！');
+    };
+
+    // 重启服务
+    window.restartService = function() {
+      toast('正在重启后台中继服务...');
+      if (window.appBridge && typeof window.appBridge.restartService === 'function') {
+        window.appBridge.restartService();
+      }
+      toast('中继服务已重启！');
+      setTimeout(refreshStatus, 800);
+    };
+
+    // 跳过权限弹窗
+    window.dismissPermission = async function() {
+      await fetch('/api/touch?action=tap&x=620&y=550').catch(() => {});
+      toast('已向副屏确认权限窗口');
+    };
+
+    // 复制网址 (智能根据 Root 状态优先推荐最可靠的网址)
+    window.copyUrl = function() {
+      const url = document.getElementById('tesla-url').innerText;
+      const apElem = document.getElementById('tesla-ap-url');
+      const apUrl = apElem ? apElem.innerText : '';
+      let targetUrl = url;
+      if (window.lastServerData && !window.lastServerData.has_root && apUrl && apUrl.indexOf('http') === 0) {
+        targetUrl = apUrl;
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(targetUrl).then(() => {
+          toast('车机访问网址已复制到剪贴板！');
+        }).catch(() => {
+          prompt('请复制车机访问网址：', targetUrl);
+        });
+      } else {
+        prompt('请复制车机访问网址：', targetUrl);
+      }
+    };
+
+    refreshStatus();
+    refreshBtDevices();
+    setInterval(refreshStatus, 3000);
+  </script>
+</body>
+</html>

@@ -98,6 +98,8 @@ def build():
         AAPT2, "link",
         "-I", ANDROID_JAR,
         "--manifest", MANIFEST,
+        "--min-sdk-version", "26",
+        "--target-sdk-version", "34",
         "-o", unaligned_apk,
         compiled_res
     ])
@@ -111,8 +113,8 @@ def build():
         for root, _, files in os.walk(ASSETS_DIR):
             for f in files:
                 full_p = os.path.join(root, f)
-                rel_p = os.path.relpath(full_p, ASSETS_DIR)
-                z.write(full_p, os.path.join("assets", rel_p))
+                rel_p = os.path.relpath(full_p, ASSETS_DIR).replace("\\", "/")
+                z.write(full_p, "assets/" + rel_p)
 
     # 5. Zipalign
     print("\n--- [5] Aligning APK (Zipalign) ---")
@@ -146,6 +148,17 @@ def build():
         OUTPUT_APK
     ], env=env)
     print(f"APK signed successfully: {OUTPUT_APK}")
+
+    # Copy to versioned APK files
+    v_apk_name = "CarWithVirtualizer-v5.3.11.2.apk"
+    dst1 = os.path.join(PROJECT_DIR, v_apk_name)
+    shutil.copy2(OUTPUT_APK, dst1)
+    print(f"Copied to: {dst1}")
+
+    root_dir = os.path.dirname(PROJECT_DIR)
+    dst2 = os.path.join(root_dir, v_apk_name)
+    shutil.copy2(OUTPUT_APK, dst2)
+    print(f"Copied to: {dst2}")
 
     # 7. Install to phone
     print("\n--- [7] Installing to device via ADB ---")

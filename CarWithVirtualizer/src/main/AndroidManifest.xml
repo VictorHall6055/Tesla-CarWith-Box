@@ -1,19 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.tesla.carwith.virtualizer"
-    android:versionCode="1"
-    android:versionName="1.0.0">
+    android:versionCode="53112"
+    android:versionName="5.3.11.2">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+    <supports-screens
+        android:anyDensity="true"
+        android:largeScreens="true"
+        android:normalScreens="true"
+        android:resizeable="true"
+        android:smallScreens="true"
+        android:xlargeScreens="true" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
-        android:label="CarWith 虚拟车机信号注入"
+        android:label="Tesla CarWith Box"
+        android:icon="@android:drawable/ic_menu_directions"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
         android:hasCode="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:label="Tesla CarWith"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".DisconnectReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.tesla.carwith.ACTION_DISCONNECT" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".TeslaBridgeService"
+            android:foregroundServiceType="connectedDevice"
+            android:exported="true" />
 
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="专为小米 CarWith 作用域提供虚拟车机 BLE 广播与局域网通道注入（不影响全局系统）" />
+            android:value="Tesla CarWith Box v5.3.11.2 虚拟AOA有线车联/WiFi双模式与系统级声音流转驱动" />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
